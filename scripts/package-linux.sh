@@ -259,6 +259,14 @@ if command -v linuxdeploy >/dev/null 2>&1; then
         --executable "$APPDIR/usr/bin/torch" \
         --desktop-file "$APPDIR/$APP_NAME.desktop" \
         --icon-file "$APPDIR/$APP_NAME.png"
+    # libOpenGL.so.0 (GLVND's libOpenGL) is on the AppImage excludelist, so it
+    # is not bundled, but some distros do not install it (Debian/Ubuntu ship it
+    # in the optional libopengl0 package). The binary must link libGL.so.1
+    # (OpenGL::GL) instead. Fail here rather than ship an AppImage that cannot
+    # start with "libOpenGL.so.0: cannot open shared object file".
+    if readelf -d "$APPDIR/usr/bin/$APP_NAME" | grep -q 'libOpenGL\.so'; then
+        fail "$APP_NAME links libOpenGL.so.0, which AppImage does not bundle and some distros lack; link OpenGL::GL (libGL.so.1) instead"
+    fi
 else
     printf '\n\033[33m! linuxdeploy not in PATH — skipping .so bundling.\033[0m\n'
     printf '   The AppImage will only run on systems with matching .so versions.\n'
